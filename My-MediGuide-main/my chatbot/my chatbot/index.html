@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediGuide - Medical Symptom Analysis Chatbot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f0f8ff;
+        }
+        
+        .chat-container {
+            height: 75vh;
+            transition: all 0.3s ease;
+        }
+        
+        .message {
+            max-width: 80%;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .user-message {
+            background-color: #2563eb;
+            color: white;
+            border-radius: 18px 18px 4px 18px;
+        }
+        
+        .bot-message {
+            background-color: white;
+            color: #1e293b;
+            border-radius: 18px 18px 18px 4px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        
+        .typing-indicator span {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #94a3b8;
+            margin: 0 2px;
+        }
+        
+        .typing-indicator span:nth-child(1) {
+            animation: bounce 1s infinite;
+        }
+        
+        .typing-indicator span:nth-child(2) {
+            animation: bounce 1s infinite 0.2s;
+        }
+        
+        .typing-indicator span:nth-child(3) {
+            animation: bounce 1s infinite 0.4s;
+        }
+        
+        @keyframes bounce {
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-5px);
+            }
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .department-card {
+            transition: all 0.3s ease;
+        }
+        
+        .department-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        #symptoms-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        #symptoms-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        
+        #symptoms-container::-webkit-scrollbar-thumb {
+            background: #2563eb;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+    <header class="bg-white shadow-sm py-4">
+        <div class="container mx-auto px-4 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/34845260-80c1-4440-a39a-6e3948c956d8.png" alt="MediGuide logo with a medical cross and chat bubble combined in blue and white" class="rounded-full">
+                <h1 class="text-xl font-bold text-blue-600">MediGuide</h1>
+            </div>
+            <nav>
+                <ul class="flex space-x-6">
+                    <li><a href="#" class="text-gray-600 hover:text-blue-600">Home</a></li>
+                    <li><a href="#" class="text-gray-600 hover:text-blue-600">About</a></li>
+                    <li><a href="#" class="text-gray-600 hover:text-blue-600">FAQ</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main class="flex-grow container mx-auto px-4 py-8">
+        <div class="max-w-4xl mx-auto">
+            <h2 class="text-3xl font-bold text-center text-gray-800 mb-2">Medical Symptom Analysis</h2>
+            <p class="text-center text-gray-600 mb-8">Describe your symptoms and our AI will guide you to the appropriate medical specialist.</p>
+
+            <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                <div class="p-4 bg-blue-600 text-white flex justify-between items-center">
+                    <h3 class="font-semibold">Symptom Analysis Chat</h3>
+                    <div class="flex space-x-2">
+                        <div class="w-3 h-3 bg-white rounded-full opacity-50"></div>
+                        <div class="w-3 h-3 bg-white rounded-full opacity-50"></div>
+                        <div class="w-3 h-3 bg-white rounded-full"></div>
+                    </div>
+                </div>
+
+                <div id="chat-container" class="chat-container p-4 overflow-y-auto flex flex-col space-y-3">
+                    <div class="message bot-message p-4 self-start">
+                        <p>Hello! I'm MediGuide AI. I'll analyze your symptoms to recommend:</p>
+                        <ul class="list-disc pl-5 mt-2">
+                            <li>Over-the-counter remedies for minor issues</li>
+                            <li>Which medical specialty doctor to consult for serious symptoms</li>
+                        </ul>
+                        <p class="mt-2">Please describe your symptoms in detail including:</p>
+                        <ul class="list-disc pl-5">
+                            <li>Duration (how long you've had them)</li>
+                            <li>Severity (mild, moderate, severe)</li>
+                            <li>Any other relevant details</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div id="typing-indicator" class="typing-indicator p-4 hidden">
+                    <div class="flex items-center text-gray-500">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                </div>
+
+                <div class="p-4 border-t border-gray-100">
+                    <div id="symptoms-container" class="flex flex-wrap gap-2 mb-3 max-h-24 overflow-y-auto">
+                        <!-- Symptom chips will be added here -->
+                    </div>
+                    <div class="flex space-x-2">
+                        <input id="message-input" type="text" placeholder="Describe your symptoms..." class="flex-grow px-4 py-2 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <button id="send-btn" class="px-6 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors">
+                            Send
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="results-section" class="mt-8 hidden">
+                <h4 class="text-xl font-semibold text-gray-800 mb-4">Based on your symptoms:</h4>
+                <p class="text-gray-600 mb-4">Here are your recommended next steps including self-care options and which medical specialists to consult.</p>
+                <div id="departments-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Department cards will be added here -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-gray-800 text-white py-8">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div>
+                    <h4 class="text-lg font-semibold mb-4">About MediGuide</h4>
+                    <p class="text-gray-300">Our AI-powered symptom analyzer provides preliminary recommendations - either self-care remedies or advice to consult medical specialists.</p>
+                </div>
+                <div>
+                    <h4 class="text-lg font-semibold mb-4">Powered By</h4>
+                    <div class="flex items-center space-x-4">
+                        <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/d64798e1-c540-40f5-b8bc-571a08a60bac.png" alt="IBM Watson logo in white" class="h-8">
+                        <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/9079f7b6-887b-456e-93b5-3b6ea67f1ece.png" alt="watsonx.ai logo in white" class="h-8">
+                    </div>
+                </div>
+                <div>
+                    <h4 class="text-lg font-semibold mb-4">Contact</h4>
+                    <p class="text-gray-300">Email: info@mediguide.com</p>
+                    <p class="text-gray-300">Phone: (555) 123-4567</p>
+                </div>
+            </div>
+            <div class="border-t border-gray-700 mt-8 pt-6 text-center text-gray-400">
+                <p>© 2023 MediGuide. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+                    const chatContainer = document.getElementById('chat-container');
+                    const messageInput = document.getElementById('message-input');
+                    const sendBtn = document.getElementById('send-btn');
+                    const typingIndicator = document.getElementById('typing-indicator');
+                    const symptomsContainer = document.getElementById('symptoms-container');
+                    const resultsSection = document.getElementById('results-section');
+                    const departmentsContainer = document.getElementById('departments-container');
+
+                    let symptoms = [];
+                    let conversationHistory = [];
+
+                    // Sample department data (in a real app, this would come from Watson)
+                    const departments = [{
+                        id: 1,
+                        name: "Cardiology",
+                        description: "Specializes in heart and cardiovascular system disorders.",
+                        icon: "❤️",
+                        severity: "serious",
+                        remedies: "You should consult a doctor immediately for any heart-related symptoms."
+                    }, {
+                        id: 2,
+                        name: "Dermatology",
+                        description: "Focuses on skin, hair, and nail conditions.",
+                        icon: "🖐️",
+                        confidence: "Medium"
+                    }, {
+                        id: 3,
+                        name: "Neurology",
+                        description: "Deals with disorders of the nervous system.",
+                        icon: "🧠",
+                        confidence: "Medium"
+                    }, {
+                        id: 4,
+                        name: "Gastroenterology",
+                        description: "Specializes in digestive system disorders.",
+                        icon: "🍽️",
+                        confidence: "Medium"
+                    }, {
+                        id: 5,
+                        name: "Endocrinology",
+                        description: "Focuses on hormone-related disorders.",
+                        icon: "⚖️",
+                        confidence: "Low"
+                    }, {
+                        id: 6,
+                        name: "General Practitioner",
+                        description: "First point of contact for general health concerns.",
+                        icon: "👨‍⚕️",
+                        confidence: "Low"
+                    }];
+
+                    // Add message to chat
+                    function addMessage(sender, text) {
+                        const messageDiv = document.createElement('div');
+                        messageDiv.className = `message ${sender}-message p-4 ${sender === 'user' ? 'self-end' : 'self-start'}`;
+                        messageDiv.innerHTML = `<p>${text}</p>`;
+                        chatContainer.appendChild(messageDiv);
+                        chatContainer.scrollTop = chatContainer.scrollHeight;
+
+                        // Add to conversation history
+                        conversationHistory.push({
+                            sender,
+                            text,
+                            timestamp: new Date().toISOString()
+                        });
+                    }
+
+                    // Show typing indicator
+                    function showTyping() {
+                        typingIndicator.classList.remove('hidden');
+                        chatContainer.scrollTop = chatContainer.scrollHeight;
+                    }
+
+                    // Hide typing indicator
+                    function hideTyping() {
+                        typingIndicator.classList.add('hidden');
+                    }
+
+                    // Simulate Watson AI response
+                    function getAIResponse(userMessage) {
+                        showTyping();
+
+                        setTimeout(() => {
+                            hideTyping();
+
+                            // This is a simulation - in a real app, this would call IBM Watson Assistant
+                            if (userMessage.toLowerCase().includes('hello') || userMessage.toLowerCase().includes('hi')) {
+                                addMessage('bot', "Hello! How can I assist you with your symptoms today?");
+                            } else {
+                                // Extract symptoms from message (simplified for demo)
+                                const extractedSymptoms = extractSymptoms(userMessage);
+                                symptoms = [...symptoms, ...extractedSymptoms];
+                                updateSymptomsUI();
+
+                                if (symptoms.length > 0) {
+                                    addMessage('bot', `I've noted: ${symptoms.join(', ')}. Could you tell me more about these symptoms? For example, how long you've had them, severity, etc.`);
+
+                                    if (symptoms.length >= 3) {
+                                        // Simulate delay for analysis
+                                        setTimeout(() => {
+                                            showDepartmentSuggestions();
+                                        }, 1500);
+                                    }
+                                } else {
+                                    addMessage('bot', "I couldn't identify specific symptoms in your message. Could you describe what you're experiencing in more detail?");
+                                }
+                            }
+                        }, 1500);
+                    }
+
+                    // Extract symptoms from message (simplified demo)
+                    function extractSymptoms(text) {
+                        const symptomKeywords = [
+                            'headache', 'fever', 'rash', 'pain', 'cough', 'nausea',
+                            'dizziness', 'fatigue', 'shortness of breath', 'chest pain',
+                            'joint pain', 'abdominal pain', 'diarrhea', 'constipation',
+                            'weight loss', 'weight gain', 'palpitations', 'numbness'
+                        ];
+
+                        const foundSymptoms = [];
+                        const words = text.toLowerCase().split(/\s+/);
+
+                        for (const word of words) {
+                            if (symptomKeywords.includes(word) && !symptoms.includes(word)) {
+                                foundSymptoms.push(word);
+                            }
+                        }
+
+                        return foundSymptoms;
+                    }
+
+                    // Update symptoms chips UI
+                    function updateSymptomsUI() {
+                        symptomsContainer.innerHTML = '';
+                        symptoms.forEach(symptom => {
+                            const chip = document.createElement('div');
+                            chip.className = 'bg-blue-100 text-blue-800 text-sm px-3 py-1 rounded-full flex items-center';
+                            chip.innerHTML = `
+                        ${symptom}
+                        <button data-symptom="${symptom}" class="ml-2 text-blue-600 hover:text-blue-800">
+                            ×
+                        </button>
+                    `;
+                            symptomsContainer.appendChild(chip);
+                        });
+
+                        // Add click handlers for remove buttons
+                        document.querySelectorAll('[data-symptom]').forEach(btn => {
+                            btn.addEventListener('click', function() {
+                                const symptomToRemove = this.getAttribute('data-symptom');
+                                symptoms = symptoms.filter(s => s !== symptomToRemove);
+                                updateSymptomsUI();
+                            });
+                        });
+                    }
+
+                    // Show department suggestions (simulated from Watson)
+                    function showDepartmentSuggestions() {
+                        // In a real app, this would come from Watson with RAG/prompt logic
+                        const recommendedDepts = recommendDepartments(symptoms);
+
+                        addMessage('bot', `
+                    Based on your symptoms (${symptoms.join(', ')}), here's my advice:
+                `);
+
+                        resultsSection.classList.remove('hidden');
+                        departmentsContainer.innerHTML = '';
+
+                        recommendedDepts.forEach(dept => {
+                                    const deptCard = document.createElement('div');
+                                    deptCard.className = 'department-card bg-white rounded-lg shadow-md p-6 border border-gray-100';
+                                    deptCard.innerHTML = `
+                        <div class="flex items-center mb-3">
+                            <div class="text-3xl mr-3">${dept.icon}</div>
+                            <div>
+                                <h5 class="text-lg font-semibold">${dept.name}</h5>
+                                ${dept.severity === 'serious' ? 
+                                    '<span class="text-sm text-red-600">▶ Consult a Specialist Immediately</span>' : 
+                                    '<span class="text-sm text-green-600">▶ May Try Self-Care First</span>'}
+                            </div>
+                        </div>
+                        <p class="text-gray-600 text-sm mb-3">${dept.description}</p>
+                        ${dept.remedies ? `<div class="bg-blue-50 p-3 rounded mb-3">
+                            <p class="text-sm font-medium text-blue-800">Recommended Remedies:</p>
+                            <p class="text-xs text-gray-700">${dept.remedies}</p>
+                        </div>` : ''}
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs text-gray-500">Severity: ${dept.severity}</span>
+                            <button class="text-xs bg-blue-100 text-blue-600 px-3 py-1 rounded-full hover:bg-blue-200 transition-colors">
+                                More Info
+                            </button>
+                        </div>
+                    `;
+                    departmentsContainer.appendChild(deptCard);
+                });
+            }
+            
+            // Simulate department recommendation logic
+            function recommendDepartments(symptoms) {
+                // This is simplified - in a real app, this would use Watson with RAG
+                
+                // Create a score for each department based on symptoms
+                const scores = {};
+                departments.forEach(dept => {
+                    scores[dept.id] = 0;
+                });
+                
+                symptoms.forEach(symptom => {
+                    // Very simple symptom-to-department mapping
+                    if (['chest pain', 'palpitations', 'shortness of breath'].includes(symptom)) {
+                        scores[1] += 2; // Cardiology
+                    }
+                    if (['rash', 'itching'].includes(symptom)) {
+                        scores[2] += 2; // Dermatology
+                    }
+                    if (['headache', 'dizziness', 'numbness'].includes(symptom)) {
+                        scores[3] += 2; // Neurology
+                    }
+                    if (['abdominal pain', 'nausea', 'diarrhea', 'constipation'].includes(symptom)) {
+                        scores[4] += 2; // Gastroenterology
+                    }
+                    if (['weight loss', 'weight gain', 'fatigue'].includes(symptom)) {
+                        scores[5] += 1; // Endocrinology
+                    }
+                    
+                    // Give general practitioner some base score
+                    scores[6] += 0.5;
+                });
+                
+                // Sort by score and pick top 3
+                const sorted = departments
+                    .map(dept => ({ ...dept, score: scores[dept.id] }))
+                    .sort((a, b) => b.score - a.score)
+                    .slice(0, 3);
+                
+                // Assign confidence levels
+                return sorted.map(dept => {
+                    const confidence = dept.score >= 4 ? 'High' : dept.score >= 2 ? 'Medium' : 'Low';
+                    return { ...dept, confidence };
+                });
+            }
+            
+            // Event listeners
+            sendBtn.addEventListener('click', function() {
+                const message = messageInput.value.trim();
+                if (message) {
+                    addMessage('user', message);
+                    messageInput.value = '';
+                    getAIResponse(message);
+                }
+            });
+            
+            messageInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    sendBtn.click();
+                }
+            });
+            
+            // Initial greeting
+            setTimeout(() => {
+                addMessage('bot', "To get started, please describe any symptoms you're experiencing. For example: 'I have a headache and fever.'");
+            }, 500);
+        });
+    </script>
+</body>
+
+</html>
