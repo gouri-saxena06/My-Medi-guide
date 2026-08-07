@@ -151,21 +151,10 @@ MediGuide is designed for educational and informational purposes only. It does n
 
 ### Gouri Saxena
 
-* B.Tech CSE (E-Commerce Technology)
-* VIT Bhopal University
-* AI/ML & Full Stack Development Enthusiast
-
-GitHub: https://github.com/gouri-saxena06
-
-LinkedIn: https://www.linkedin.com/in/gouri-saxena-12591b333/
 
 ## ⭐ Support
 
 If you found this project useful:
-
-⭐ Star the repository
-
-🍴 Fork the project
 
 🤝 Contribute to future improvements
 
